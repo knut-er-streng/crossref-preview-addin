@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CrossRef Preview</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 13px;
+      background: #f9f9f9;
+      color: #1a1a1a;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: #1e3a5f;
+      color: white;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .header-icon {
+      width: 22px;
+      height: 22px;
+      background: white;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .header-icon svg { display: block; }
+    .header-title { font-size: 14px; font-weight: 600; }
+    .header-sub { font-size: 11px; opacity: 0.75; margin-top: 1px; }
+
+    /* ── Instruction banner ── */
+    .instruction {
+      background: #e8f0fe;
+      border-left: 3px solid #1e3a5f;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #333;
+      line-height: 1.5;
+      flex-shrink: 0;
+    }
+
+    /* ── Status bar ── */
+    .status-bar {
+      padding: 8px 14px;
+      font-size: 11px;
+      color: #666;
+      background: #fff;
+      border-bottom: 1px solid #e0e0e0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #aaa;
+      flex-shrink: 0;
+    }
+    .status-dot.active { background: #34a853; }
+    .status-dot.error  { background: #ea4335; }
+
+    /* ── Preview area ── */
+    .preview-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #999;
+      margin-top: 40px;
+      line-height: 1.8;
+    }
+    .empty-state .icon {
+      font-size: 36px;
+      margin-bottom: 10px;
+    }
+    .empty-state p { font-size: 12px; }
+
+    .preview-card {
+      background: white;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+
+    .preview-card-header {
+      background: #1e3a5f;
+      color: white;
+      padding: 8px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .preview-card-header .ref-label {
+      background: rgba(255,255,255,0.2);
+      border-radius: 3px;
+      padding: 1px 6px;
+      font-size: 10px;
+    }
+
+    .preview-card-body {
+      padding: 12px;
+    }
+
+    .ref-number {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e3a5f;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .ref-text {
+      font-size: 13px;
+      line-height: 1.6;
+      color: #222;
+      white-space: pre-wrap;
+    }
+
+    .ref-location {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #eee;
+      font-size: 11px;
+      color: #888;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* History section */
+    .history-section {
+      margin-top: 14px;
+    }
+    .history-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .history-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #e0e0e0;
+    }
+
+    .history-item {
+      background: white;
+      border: 1px solid #e5e5e5;
+      border-radius: 4px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .history-item:hover {
+      border-color: #1e3a5f;
+      background: #f0f4ff;
+    }
+    .history-item-ref {
+      font-size: 10px;
+      font-weight: 700;
+      color: #1e3a5f;
+      margin-bottom: 3px;
+    }
+    .history-item-text {
+      font-size: 12px;
+      color: #444;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Error state */
+    .error-card {
+      background: #fff8f7;
+      border: 1px solid #f5c6c2;
+      border-radius: 6px;
+      padding: 14px;
+      color: #c0392b;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .error-card strong { display: block; margin-bottom: 4px; }
+
+    /* Spinner */
+    .spinner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 40px;
+      justify-content: center;
+      color: #666;
+      font-size: 12px;
+    }
+    .spinner-ring {
+      width: 20px;
+      height: 20px;
+      border: 2px solid #ddd;
+      border-top-color: #1e3a5f;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Footer */
+    .footer {
+      padding: 8px 14px;
+      border-top: 1px solid #e0e0e0;
+      font-size: 10px;
+      color: #bbb;
+      text-align: center;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-icon">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+        <rect x="1" y="1" width="14" height="3" rx="1" fill="#1e3a5f"/>
+        <rect x="1" y="6" width="10" height="2" rx="1" fill="#1e3a5f"/>
+        <rect x="1" y="10" width="12" height="2" rx="1" fill="#1e3a5f"/>
+        <rect x="1" y="14" width="7" height="1.5" rx="0.75" fill="#1e3a5f"/>
+      </svg>
+    </div>
+    <div>
+      <div class="header-title">CrossRef Preview</div>
+      <div class="header-sub">Legal document cross-reference viewer</div>
+    </div>
+  </div>
+
+  <div class="instruction">
+    📌 Click on any cross-reference in your document — the referenced paragraph will appear here instantly.
+  </div>
+
+  <div class="status-bar">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Initialising…</span>
+  </div>
+
+  <div class="preview-area" id="previewArea">
+    <div class="empty-state" id="emptyState">
+      <div class="icon">🔍</div>
+      <p>No cross-reference selected yet.</p>
+      <p>Click a cross-reference in your<br>document to preview it here.</p>
+    </div>
+  </div>
+
+  <div class="footer">CrossRef Preview · Word 365 Add-in</div>
+
+  <script>
+    // ── State ──────────────────────────────────────────────
+    const history = [];
+    let pollingInterval = null;
+    let lastSelectedText = '';
+
+    // ── Office initialisation ──────────────────────────────
+    Office.onReady(info => {
+      if (info.host === Office.HostType.Word) {
+        setStatus('active', 'Ready — click a cross-reference');
+        startSelectionPolling();
+      } else {
+        setStatus('error', 'Please open this add-in inside Word');
+      }
+    });
+
+    // ── Status helpers ─────────────────────────────────────
+    function setStatus(type, msg) {
+      const dot  = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+      dot.className = 'status-dot' + (type ? ' ' + type : '');
+      text.textContent = msg;
+    }
+
+    // ── Polling for selection changes ──────────────────────
+    // Word JS API doesn't expose mouse-hover events, so we poll
+    // the current selection every 600ms and react when the cursor
+    // lands on a field / cross-reference.
+    function startSelectionPolling() {
+      pollingInterval = setInterval(checkSelection, 600);
+    }
+
+    async function checkSelection() {
+      try {
+        await Word.run(async context => {
+          const sel = context.document.getSelection();
+          sel.load('text');
+
+          // Expand selection to the containing paragraph so we can
+          // also inspect its fields.
+          const para = sel.paragraphs.getFirst();
+          para.load('text');
+
+          const fields = para.fields;
+          fields.load('code,result,type');
+
+          await context.sync();
+
+          const selText = sel.text.trim();
+
+          // Detect if the cursor is sitting inside a REF / PAGEREF field
+          // by checking whether the selected text matches any field result
+          // in the current paragraph.
+          let matched = false;
+          for (const field of fields.items) {
+            const code   = field.code  ? field.code.trim()   : '';
+            const result = field.result ? field.result.value : '';
+
+            // Cross-reference fields start with REF or PAGEREF
+            if (/^\s*(REF|PAGEREF|NOTEREF)\s+/i.test(code)) {
+              // If the user clicked near this field's result text
+              if (result && (selText === result.trim() || selText === '')) {
+                await resolveAndShow(context, code, result);
+                matched = true;
+                break;
+              }
+            }
+          }
+
+          // If nothing matched via field inspection, try resolving whatever
+          // is selected as a bookmark name or heading match.
+          if (!matched && selText && selText !== lastSelectedText && selText.length < 200) {
+            lastSelectedText = selText;
+            // Don't do anything — user is just selecting normal text
+          }
+        });
+      } catch (e) {
+        // Silently ignore — polling errors are common during editing
+      }
+    }
+
+    // ── Resolve a REF field and display the preview ────────
+    async function resolveAndShow(context, fieldCode, displayedResult) {
+      // Extract bookmark name from field code  e.g. "REF _Ref123456 \n \h"
+      const bookmarkMatch = fieldCode.match(/(?:REF|PAGEREF|NOTEREF)\s+(\S+)/i);
+      if (!bookmarkMatch) return;
+
+      const bookmarkName = bookmarkMatch[1];
+
+      try {
+        // Get the bookmark's range (this is where the referenced paragraph lives)
+        const bookmarkRange = context.document.getBookmarkRange(bookmarkName);
+        bookmarkRange.load('text');
+
+        // Also expand to the full paragraph for more context
+        const bookmarkPara = bookmarkRange.paragraphs.getFirst();
+        bookmarkPara.load('text, style');
+
+        await context.sync();
+
+        const refText  = bookmarkPara.text.trim()  || bookmarkRange.text.trim();
+        const refStyle = bookmarkPara.style || '';
+
+        if (!refText) return;
+
+        showPreview({
+          bookmarkName,
+          displayedResult,
+          refText,
+          refStyle,
+          fieldCode
+        });
+
+      } catch (e) {
+        // Bookmark might have been deleted or renamed
+        showError(`Could not resolve cross-reference.\n\nBookmark "${bookmarkName}" may have been deleted or is broken.\n\nTip: Use DocTools CrossReferenceManager to repair broken references.`);
+      }
+    }
+
+    // ── Render the preview card ────────────────────────────
+    function showPreview({ bookmarkName, displayedResult, refText, refStyle, fieldCode }) {
+      const key = bookmarkName + refText;
+      if (history[0] && history[0].key === key) return; // no change
+
+      const entry = { key, bookmarkName, displayedResult, refText, refStyle };
+      history.unshift(entry);
+      if (history.length > 5) history.pop();
+
+      renderPreview(entry);
+    }
+
+    function renderPreview(entry) {
+      const area = document.getElementById('previewArea');
+
+      let historyHTML = '';
+      if (history.length > 1) {
+        const items = history.slice(1).map((h, i) => `
+          <div class="history-item" onclick="restoreHistory(${i+1})">
+            <div class="history-item-ref">↩ ${escHtml(h.displayedResult || h.bookmarkName)}</div>
+            <div class="history-item-text">${escHtml(h.refText.substring(0, 80))}${h.refText.length > 80 ? '…' : ''}</div>
+          </div>
+        `).join('');
+
+        historyHTML = `
+          <div class="history-section">
+            <div class="history-label">Recent</div>
+            ${items}
+          </div>
+        `;
+      }
+
+      area.innerHTML = `
+        <div class="preview-card">
+          <div class="preview-card-header">
+            <span>Referenced Paragraph</span>
+            <span class="ref-label">${escHtml(entry.displayedResult || '…')}</span>
+          </div>
+          <div class="preview-card-body">
+            ${entry.refStyle ? `<div class="ref-number">${escHtml(entry.refStyle)}</div>` : ''}
+            <div class="ref-text">${escHtml(entry.refText)}</div>
+            <div class="ref-location">
+              <span>Bookmark: <code>${escHtml(entry.bookmarkName)}</code></span>
+            </div>
+          </div>
+        </div>
+        ${historyHTML}
+      `;
+
+      setStatus('active', `Showing: ${entry.displayedResult || entry.bookmarkName}`);
+    }
+
+    function restoreHistory(index) {
+      if (history[index]) renderPreview(history[index]);
+    }
+
+    // ── Manual "Inspect Selection" button ──────────────────
+    // Exposed globally so it can be called from a button if needed
+    window.inspectSelection = async function () {
+      setStatus('', 'Inspecting…');
+      try {
+        await Word.run(async context => {
+          const sel = context.document.getSelection();
+          sel.load('text');
+
+          const fields = sel.fields;
+          fields.load('code,result,type');
+
+          // Also check the surrounding paragraph
+          const para = sel.paragraphs.getFirst();
+          const paraFields = para.fields;
+          paraFields.load('code,result');
+
+          await context.sync();
+
+          const allFields = [...fields.items, ...paraFields.items];
+          let found = false;
+
+          for (const field of allFields) {
+            const code = field.code ? field.code.trim() : '';
+            if (/^\s*(REF|PAGEREF|NOTEREF)\s+/i.test(code)) {
+              const result = field.result ? field.result.value : '';
+              await resolveAndShow(context, code, result);
+              found = true;
+              break;
+            }
+          }
+
+          if (!found) {
+            showError('No cross-reference field found at the current cursor position.\n\nMake sure your cursor is placed directly on a cross-reference (shown in grey shading in Word), then click "Inspect".');
+          }
+        });
+      } catch (e) {
+        showError('An error occurred: ' + e.message);
+        setStatus('error', 'Error — see panel');
+      }
+    };
+
+    // ── Error display ──────────────────────────────────────
+    function showError(msg) {
+      const area = document.getElementById('previewArea');
+      area.innerHTML = `
+        <div class="error-card">
+          <strong>⚠ Could not preview cross-reference</strong>
+          ${escHtml(msg)}
+        </div>
+      `;
+      setStatus('error', 'Reference not found');
+    }
+
+    // ── Utility ────────────────────────────────────────────
+    function escHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
